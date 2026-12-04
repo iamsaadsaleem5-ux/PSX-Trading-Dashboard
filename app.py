@@ -77,8 +77,30 @@ def scan(df,mode):
         last=g.DateTime.iloc[-1]
         rows.append(dict(Symbol=sym,Source=mode,Last_Bar=last,Close=round(close,2),Signal=sig,Entry_Exit_Zone=zone,Level_1=round(t1,2),Level_2=round(t2,2),Stop_Invalidation=round(stop,2) if pd.notna(stop) else None,Support=round(support,2),Resistance=round(resistance,2),RSI14=round(rsi,1),EMA9=round(e9,2),EMA21=round(e21,2),ATR14=round(atr,2)))
     return pd.DataFrame(rows)
+import os
+import pypsx
 
-mode=st.radio('Data mode',['Automatic daily (free public API)','Manual 5-minute CSV','Hybrid (daily auto + manual 5-minute)'],horizontal=True)
+def get_pypsx_data(symbol):
+    os.environ["PYPSX_API_KEY_ID"] = st.secrets["PYPSX_API_KEY_ID"]
+    os.environ["PYPSX_API_SECRET_KEY"] = st.secrets["PYPSX_API_SECRET_KEY"]
+
+    df = pypsx.get_intraday(
+        symbol,
+        period="5d",
+        interval="5m"
+    )
+
+    return df
+mode = st.radio(
+    "Data mode",
+    [
+        "Automatic daily (free public API)",
+        "Automatic 5-minute (pyPSX)",
+        "Manual 5-minute CSV",
+        "Hybrid (daily auto + manual 5-minute)"
+    ],
+    horizontal=True
+)
 st.info('The public psxdata API supplies daily historical OHLCV, NOT verified 5-minute candles. Intraday signals are calculated only from your genuine 5-minute uploads. Do not interpret daily signals as 5-minute signals.')
 with st.sidebar:
     st.header('Automatic data')
@@ -95,8 +117,41 @@ with st.sidebar:
 uploaded=st.file_uploader('Manual 5-minute OHLCV CSV (one file may contain multiple symbols)',type=['csv']) if mode!='Automatic daily (free public API)' else None
 if uploaded is not None:st.caption('Required: DateTime,Symbol,Open,High,Low,Close,Volume. Include timezone offsets such as +05:00. Candle timestamps should denote 5-minute bar starts.')
 if st.button('Analyze data',type='primary'):
-    outputs=[]
-    if mode!='Manual 5-minute CSV':
+       if mode == "Automatic 5-minute (pyPSX)":
+        if not selected:
+            st.warning("Please select a stock.")
+        else:
+            for sym in selected[:5]:
+                try:
+                    with st.spinner(f"Loading {sym} 5-minute data..."):
+                        df = get_pypsx_data(sym)
+
+                        if df is None or df.empty:
+                            st.warning(f"{sym}: No data available.")
+                            continue
+
+                        df = clean(df.reset_index())
+
+                        now = pd.Timestamp.now(tz=timezone.utc)
+                        df = df[
+                            df.DateTime + pd.Timedelta(minutes=5) <= now
+                        ]
+
+                        result = scan(df, "AUTO 5M")
+
+                        if not result.empty:
+                            outputs.append(result)
+                        else:
+                            st.warning(
+                                f"{sym}: Insufficient 5-minute candles."
+                            )
+
+                except Exception as e:
+                    st.error(f"{sym}: {e}")
+       if mode in [
+        "Automatic daily (free public API)",
+        "Hybrid (daily auto + manual 5-minute)"
+    ]:
         if not selected:st.warning('Select at least one symbol for automatic daily mode.')
         else:
             with st.spinner('Loading daily data...'):

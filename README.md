@@ -1,14 +1,25 @@
-# PSX Hybrid Dashboard - Corrected
+# PSX Multi-Timeframe Dashboard
 
-Replace `app.py` and `requirements.txt` in the existing GitHub repository with these files. Your existing Streamlit secrets should remain in **App settings > Secrets**:
+Replace `app.py` and `requirements.txt` in your existing GitHub repository with these files, then commit. Streamlit Community Cloud will redeploy.
 
-- `PYPSX_API_KEY_ID`
-- `PYPSX_API_SECRET_KEY`
+## Modes
+- Automatic 5-minute (pyPSX): fetch 5-minute candles, then construct completed 15-minute and 1-hour bars.
+- Manual 5-minute CSV: upload real 5-minute OHLCV bars for one or more stocks.
+- Hybrid: try pyPSX first, fall back to manual 5-minute candles for unavailable symbols.
+- Automatic daily only: existing public daily API for daily trend checks.
 
-Do not put actual key values in the repository or screenshots.
+All MTF modes request separate daily historical data from the public daily API. **Strong BUY** requires all four timeframes bullish; **SELL / EXIT** requires all four bearish; otherwise **WAIT**. Missing 1-hour or daily history always results in WAIT. No fake candles or recommendations.
 
-After committing, wait for Streamlit to redeploy, select **Automatic 5-minute (pyPSX)**, select **MARI** only, and click **Analyze data**. This mode fetches the last five days of 5-minute candles and requires at least 50 valid completed bars. pyPSX API access and quota are not verified in this environment.
+## CSV format
+`DateTime,Symbol,Open,High,Low,Close,Volume`
 
-**Other modes:** Automatic daily, manual 5-minute CSV, hybrid daily + manual. The manual CSV columns are `DateTime,Symbol,Open,High,Low,Close,Volume` and should contain 5-minute candle timestamps with `+05:00` offsets.
+Use timestamp with timezone, e.g. `2026-12-03T09:30:00+05:00`, and one row per genuine completed five-minute candle. At least 50 5-minute candles per symbol are needed, but 1-hour confirmation needs at least 15 full hourly candles (typically several trading days). Incomplete 15-minute and hourly bins are excluded.
 
-The pyPSX integration assumes timestamps without timezone are Pakistan local time. Check timestamps against the source before using signals. Daily source data can be cached. Scanning is capped at 5 symbols per 5-minute run and 30 per daily run.
+## Credentials
+Keep `PYPSX_API_KEY_ID` and `PYPSX_API_SECRET_KEY` only in Streamlit App Settings > Secrets. Do not commit keys. If earlier screenshots exposed keys, revoke and regenerate them.
+
+## Limitations
+- pyPSX free-plan availability, API authentication and rate limits are not validated here.
+- The app is a signal dashboard, not an automated trading system.
+- Market sessions, partial sessions, corporate actions and holidays require additional validation for production use.
+- Multi-timeframe rules are an implementation inspired by the chart-reading concepts, not a verbatim strategy from the video.

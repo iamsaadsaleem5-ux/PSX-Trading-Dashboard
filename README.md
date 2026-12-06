@@ -1,20 +1,31 @@
-# PSX Pro V4 Chart Upgrade
+# PSX Pro V4 -> Portfolio V5 Add-on
 
-Replace `app.py` and `requirements.txt` in the existing GitHub PSX-Trading-Dashboard repository. Commit changes, then refresh the Streamlit deployment. Keep pyPSX keys in Streamlit Secrets only.
+This is a **non-destructive add-on** for your existing working V4 Streamlit app. Do not replace `app.py` with a new unrelated version.
 
-## New chart capabilities
-- Timeframe selector: 5m, 15m, 1H, Daily (only where enough genuine bars exist).
-- Gap-free display toggle using ordinal candle positions, without inventing or changing prices.
-- Support and resistance lines, plus targets and stop/invalidation on 5m chart when a directional signal exists.
-- Volume bars and RSI subplot.
-- EMA9 and EMA21 overlays.
-- Existing scanner, manual CSV fallback, simple EMA backtest, options payoff simulator and learning tab retained.
+## Installation
+1. In your GitHub repository's main folder, upload **portfolio.py**.
+2. Open the existing **app.py**, scroll to the very bottom and add these two lines on new lines (no indentation):
 
-## Manual data
-Use CSV columns `DateTime,Symbol,Open,High,Low,Close,Volume` with real 5-minute candles, timestamped in PKT or with timezone offset. At least 50 completed candles per symbol. Naive timestamps are assumed PKT.
+```python
+from portfolio import render_portfolio
+render_portfolio()
+```
 
-## Caveats
-- pyPSX authentication/quotas have not been tested in this environment. Earlier screenshots showed data, but current deployment is not directly accessible here.
-- Full PSX continuous 5-minute scanning is not available; automatic scan is capped at 5 symbols per run.
-- The chart intentionally does not draw historical BUY/SELL markers because the existing scanner only computes the latest signal. Generating trustworthy historical markers requires a no-lookahead backtest.
-- Chart levels are mathematical reference prices, not price predictions or trading advice.
+3. Commit both changes. Streamlit Community Cloud will redeploy. No new dependencies are needed.
+4. Scroll to the bottom of the dashboard, below the existing tabs, to find **My Portfolio | Existing Holdings**.
+5. Add your real holdings: Symbol, Purchase Date, Purchase Price, Quantity, optional Initial Stop and Highest Since Entry. Download holdings CSV to save them, because data is not persisted to a server.
+6. In Scanner, select and analyze each held symbol. Then My Portfolio will use the most recent **analyzed** price, support and ATR from that same session. It will show a warning for missing prices.
+
+## How stop references work
+- Technical stop reference = max(0, 20-candle support - ATR multiplier * ATR).
+- Trailing stop reference = user-provided verified high since entry * (1 - trailing percent).
+- Initial stop is the user's own stop and is never silently replaced.
+- The app shows all three separately so the user can review rather than blindly apply the most aggressive level.
+- Stops are calculated even when the stock's new-entry signal is WAIT.
+
+## Important limitations
+- No automatic broker integration, live portfolio sync, or server-side storage.
+- Prices come from the last completed candle previously analyzed in Scanner, not from a new live quote.
+- Risk references are not guaranteed fills or financial advice.
+- Exit-cost calculation is an estimate and excludes tax specifics.
+- Never upload credentials or personal account details into GitHub.

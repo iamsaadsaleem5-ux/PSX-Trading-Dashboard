@@ -1,27 +1,22 @@
-# PSX Pro Dashboard Upgrade
+# PSX Pro V3 Upgrade
 
-## Install in your existing Streamlit app
-1. Download and extract the ZIP.
-2. In your GitHub `PSX-Trading-Dashboard` repository replace **app.py** and **requirements.txt** with the files from this ZIP. `README.md` is optional.
-3. Commit. Streamlit Community Cloud redeploys automatically.
-4. Keep `PYPSX_API_KEY_ID` and `PYPSX_API_SECRET_KEY` in Streamlit Secrets only. Never put actual values in GitHub.
-5. Select MARI first, choose Automatic 5m, and click Analyze. If pyPSX authentication fails, use Manual 5m CSV or Daily-only fallback.
+Replace `app.py` and `requirements.txt` in your existing GitHub PSX-Trading-Dashboard repository. Commit changes, then let Streamlit redeploy. Existing Streamlit Secrets remain unchanged.
 
-## Included
-- Four modes: automatic pyPSX 5-minute, manual CSV, hybrid, daily-only.
-- Multi-timeframe daily/1h/15m/5m trend, EMA9/21, RSI14, MACD histogram, ATR14, sample VWAP, volume ratio, candlestick engulfing, breakouts, support/resistance, transparent 100-point heuristic score.
-- Strong Buy / Sell-Exit / Wait, ATR levels and export.
-- Plotly 5-minute candlestick chart and EMA overlays.
-- Basic EMA crossover historical backtest (before costs), plus generic option expiration payoff simulator.
+## New
+- Candlestick pattern recognition: Doji, Hammer-shaped, Inverted Hammer-shaped, Marubozu-like, plus two-candle engulfing.
+- Price action: support/resistance, breakout/breakdown, volume ratio, VWAP.
+- Technicals: EMA, RSI, MACD histogram, ATR, Bollinger Bands, ADX.
+- Multi-timeframe daily/1h/15m/5m confirmation and transparent bullish checklist score (NOT a probability).
+- Candlestick chart, simple cost-adjusted EMA crossover backtest with trade-equity curve and drawdown, generic option payoff simulator, pattern learning guide.
+- Automatic pyPSX 5-minute, manual CSV fallback, hybrid and daily-only modes.
 
-## Data format
+## CSV columns
 `DateTime,Symbol,Open,High,Low,Close,Volume`
-Use real five-minute OHLCV data with timestamp and timezone, e.g. `2026-12-03T09:30:00+05:00`. At least 50 completed bars per symbol. For higher-timeframe confirmation, substantially more bars may be required. Naive timestamps are assumed to be Pakistan time.
+Use real five-minute candles and timestamps with timezone, e.g. `2026-12-03T09:30:00+05:00`. Minimum 50 completed 5-minute candles per symbol; higher timeframe confirmations need additional history. Naive timestamps are assumed PKT.
 
 ## Limitations
-- pyPSX 5m API access has not been authenticated in this environment. Earlier user testing returned `Invalid paper API secret`; regenerate exposed credentials privately and verify environment/key mapping with the provider.
-- Full PSX continuous 5-minute scan is **not** enabled; automatic mode is capped at 5 stocks per run, daily fallback at 30.
-- Daily and 5-minute sources may be stale; the displayed last-bar timestamp must be checked.
-- No trained AI, order execution, guaranteed targets, verified option-chain prices, or real-time all-market feed.
-- Multi-timeframe signals are custom rules inspired by chart-reading concepts, not an exact implementation of any course.
-- Backtest is simplified and excludes transaction costs, slippage, execution constraints, and corporate actions. Do not use results as evidence of live profitability.
+- pyPSX authentication is not tested; earlier user's `Invalid paper API secret` issue may persist. Keys belong only in Streamlit Secrets, never GitHub. Regenerate any exposed credentials.
+- Automatic 5-minute requests are capped at 5 symbols/run. Whole-market continuous scanning is not yet supported or licensed.
+- Backtest is simplified, not a full event-driven portfolio simulator. It tests a simple EMA crossover, not the combined MTF signal; the cost assumption is configurable.
+- Candlestick rules are educational interpretations of single-candle concepts, not exact transcriptions of the video.
+- No orders are placed. No guaranteed signals or profits.

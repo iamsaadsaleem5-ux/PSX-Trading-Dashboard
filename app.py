@@ -1,9 +1,10 @@
-"""PSX V12 launcher retaining V4 core and V6-V11 add-ons."""
+"""PSX launcher: original V4 + existing V6-V12 + V15 setup research."""
 from pathlib import Path
 import pandas as pd
 import streamlit as st
 core=Path(__file__).resolve().with_name('core_v4.py')
-if not core.is_file():st.error('core_v4.py missing');st.stop()
+if not core.is_file():
+    st.error('core_v4.py missing');st.stop()
 source=core.read_text(encoding='utf-8')
 source=source.replace("rows=st.session_state['rows']","rows=st.session_state.get('rows', pd.DataFrame(columns=['Symbol']))")
 source=source.replace("match=rows[rows.Symbol==sym]","match=rows[rows['Symbol']==sym] if 'Symbol' in rows.columns else pd.DataFrame()")
@@ -21,3 +22,5 @@ from v11_suite import render_v11
 render_v11()
 from swing_v12 import render_v12
 render_v12()
+from v15_trade_research import render_v15
+render_v15()

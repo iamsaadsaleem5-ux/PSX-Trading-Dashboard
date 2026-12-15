@@ -86,16 +86,26 @@ def render_v12():
     risk=b.number_input('Risk per trade %',min_value=.1,max_value=10.,value=1.,key='v12_risk')
     costs=c.number_input('Estimated round-trip costs %',min_value=0.,max_value=5.,value=.3,key='v12_cost')
     threshold=st.number_input('Minimum average daily traded value PKR',min_value=0.,value=1000000.,step=100000.,key='v12_liq')
-    st.info('KSE-100 trend and relative strength require verified benchmark history. Until supplied, BUY is vetoed rather than assuming a bullish market. Circuit limits and book-closure checks are not available.')
-    market=st.selectbox('Verified KSE-100 regime',['Unknown (safe default)','Bullish (manually verified)','Bearish (manually verified)'],key='v12_regime')
-    regime=None if market.startswith('Unknown') else market.startswith('Bullish')
+    st.caption('KSE-100 automatically verified through pyPSX index history; unavailable or stale data vetoes BUY.')
+    regime=None
+    market_info=None
     sym=st.text_input('PSX stock',value='MARI',key='v12_symbol').strip().upper()
     if st.button('Analyze daily swing setup',key='v12_run'):
         try:
+            from kse_auto import automatic_regime
+            try:
+                regime,market_info=automatic_regime()
+                st.session_state['v12_market_info']=market_info
+            except Exception as market_error:
+                regime=None
+                st.session_state['v12_market_info']={'Regime':'UNKNOWN','Reason':str(market_error)}
             d=fetch_daily(sym)
             result=evaluate(d,regime,capital,risk,costs,threshold)
             st.session_state['v12_result']=pd.DataFrame([{'Symbol':sym,**result}])
         except Exception as e:st.error(f'{sym}: {e}')
+    info=st.session_state.get('v12_market_info')
+    if info:
+        st.write('**Automatic KSE-100 verification:**',info)
     result=st.session_state.get('v12_result')
     if isinstance(result,pd.DataFrame) and not result.empty:
         st.dataframe(result,use_container_width=True,hide_index=True)
